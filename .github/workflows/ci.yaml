@@ -10,18 +10,32 @@ jobs:
   code:
     name: Code Verification
     uses: ./.github/workflows/_verify-code.yaml
+    # The called workflow cannot get more than the caller grants, and the
+    # default token is read-only: grant what its jobs ask for.
+    permissions:
+      contents: read
+      actions: read
+      checks: write
+      pull-requests: read
 
   release-please:
     name: Release Please
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
+    # Only used when the Kopexa Operator credentials are missing: the shared
+    # action then falls back to GITHUB_TOKEN, which needs these.
     permissions:
       contents: write
       pull-requests: write
       issues: write
     steps:
-      - uses: googleapis/release-please-action@v4
+      # A pull request opened with GITHUB_TOKEN does not start the PR checks
+      # on its own, so the shared action opens the release PR with a
+      # short-lived token of the Kopexa Operator app.
+      - uses: kopexa-grc/github-actions/github/release-please@c5e3b0b686e6418b8c4ffe1d73949edb028b9edd # v0.0.6
         id: release
         with:
-          token: ${{ secrets.GITHUB_TOKEN }}
+          client-id: ${{ vars.KOPEXA_OPERATOR_CLIENT_ID }}
+          private-key: ${{ secrets.KOPEXA_OPERATOR_PRIVATE_KEY }}
           config-file: .release-please-config.json
           manifest-file: .release-please-manifest.json
