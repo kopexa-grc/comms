@@ -4,6 +4,8 @@
 package comms
 
 import (
+	"net/mail"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -176,7 +178,7 @@ func TestRecipient_String(t *testing.T) {
 				FirstName: "John",
 				LastName:  "Doe",
 			},
-			want: "John Doe <test@example.com>",
+			want: `"John Doe" <test@example.com>`,
 		},
 		{
 			name: "only email",
@@ -194,7 +196,60 @@ func TestRecipient_String(t *testing.T) {
 				FirstName: " John ",
 				LastName:  " Doe ",
 			},
-			want: "John Doe <test@example.com>",
+			want: `"John Doe" <test@example.com>`,
+		},
+		{
+			name: "single word name",
+			recipient: Recipient{
+				Email:     "test@example.com",
+				FirstName: "John",
+			},
+			want: `"John" <test@example.com>`,
+		},
+		{
+			name: "email address in last name",
+			recipient: Recipient{
+				Email:     "alina.hobers@example.com",
+				FirstName: "Alina",
+				LastName:  "alina.hobers@example.com",
+			},
+			want: `"Alina alina.hobers@example.com" <alina.hobers@example.com>`,
+		},
+		{
+			name: "double quote in name",
+			recipient: Recipient{
+				Email:     "test@example.com",
+				FirstName: `John "Johnny"`,
+				LastName:  "Doe",
+			},
+			want: `"John \"Johnny\" Doe" <test@example.com>`,
+		},
+		{
+			name: "comma in name",
+			recipient: Recipient{
+				Email:     "test@example.com",
+				FirstName: "Doe,",
+				LastName:  "John",
+			},
+			want: `"Doe, John" <test@example.com>`,
+		},
+		{
+			name: "angle brackets in name",
+			recipient: Recipient{
+				Email:     "test@example.com",
+				FirstName: "John",
+				LastName:  "<Doe>",
+			},
+			want: `"John <Doe>" <test@example.com>`,
+		},
+		{
+			name: "umlauts in name",
+			recipient: Recipient{
+				Email:     "test@example.com",
+				FirstName: "Jürgen",
+				LastName:  "Müller",
+			},
+			want: "=?utf-8?q?J=C3=BCrgen_M=C3=BCller?= <test@example.com>",
 		},
 	}
 
@@ -202,6 +257,13 @@ func TestRecipient_String(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			got := tt.recipient.String()
 			require.Equal(t, tt.want, got)
+
+			// Every result must round-trip through net/mail, which is what
+			// rejected unquoted names in production ("mail: no angle-addr").
+			addr, err := mail.ParseAddress(got)
+			require.NoError(t, err)
+			require.Equal(t, strings.TrimSpace(tt.recipient.Email), addr.Address)
+			require.Equal(t, tt.recipient.Name(), addr.Name)
 		})
 	}
 }
