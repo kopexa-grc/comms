@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.9.1](https://github.com/kopexa-grc/comms/compare/v2.9.0...v2.9.1) (2026-12-08)
+
+
+### Bug Fixes
+
+* **ci:** grant the called workflow its permissions and move to Node 24 actions ([#23](https://github.com/kopexa-grc/comms/issues/23)) ([5e6e205](https://github.com/kopexa-grc/comms/commit/5e6e2054d9e0536cb84f119a238c253d9c51b138))
+* quote the recipient display name in the To address ([#22](https://github.com/kopexa-grc/comms/issues/22)) ([b208cda](https://github.com/kopexa-grc/comms/commit/b208cdacca9ccb5de8a341849516423e9043970a))
+
 ## [2.9.0](https://github.com/kopexa-grc/comms/compare/v2.8.0...v2.9.0) (2026-04-13)
 
 
