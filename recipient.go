@@ -6,6 +6,7 @@ package comms
 import (
 	"errors"
 	"fmt"
+	"net/mail"
 	"strings"
 )
 
@@ -66,14 +67,20 @@ func (r *Recipient) Name() string {
 	return strings.TrimSpace(fmt.Sprintf("%s %s", firstName, lastName))
 }
 
-// String returns a formatted string representation of the recipient.
-// Format: "First Last <email@example.com>" or just "email@example.com" if no name is available.
+// String returns the recipient as an RFC 5322 address suitable for a To header.
+// The display name is quoted or RFC 2047 encoded as needed, so names containing
+// characters such as '@', '"', ',', '<', '>' or non-ASCII letters still yield a
+// parseable address, e.g. `"First Last" <email@example.com>`. Without a name it
+// returns just "email@example.com".
 func (r Recipient) String() string {
-	if r.Name() == "" {
-		return strings.TrimSpace(r.Email)
+	email := strings.TrimSpace(r.Email)
+
+	name := r.Name()
+	if name == "" {
+		return email
 	}
 
-	return fmt.Sprintf("%s <%s>", r.Name(), strings.TrimSpace(r.Email))
+	return (&mail.Address{Name: name, Address: email}).String()
 }
 
 // Lang returns the recipient's preferred language.
